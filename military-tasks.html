@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Military Organization - Task Management</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #eef2eb;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+        }
+        h1 {
+            text-align: center;
+            color: #2c4c3b;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            border-top: 5px solid #2c4c3b;
+        }
+        form {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        form .full-width {
+            grid-column: span 2;
+        }
+        label {
+            font-weight: bold;
+            display: block;
+            margin-bottom: 5px;
+            color: #4a5c50;
+        }
+        input, select, textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #2c4c3b;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            cursor: pointer;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+        button:hover {
+            background-color: #1f362a;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        table, th, td {
+            border: 1px solid #ccc;
+        }
+        th {
+            background-color: #2c4c3b;
+            color: white;
+            padding: 10px;
+            text-align: left;
+        }
+        td {
+            padding: 10px;
+        }
+        .action-btns button {
+            margin-right: 5px;
+            padding: 5px 10px;
+            font-size: 14px;
+        }
+        .btn-edit {
+            background-color: #f39c12;
+        }
+        .btn-edit:hover {
+            background-color: #e67e22;
+        }
+        .btn-delete {
+            background-color: #e74c3c;
+        }
+        .btn-delete:hover {
+            background-color: #c0392b;
+        }
+        .priority-High { color: #c0392b; font-weight: bold; }
+        .priority-Medium { color: #d35400; font-weight: bold; }
+        .priority-Low { color: #27ae60; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Personnel Department - Task Management</h1>
+
+    <form id="taskForm">
+        <input type="hidden" id="taskId">
+
+        <div>
+            <label for="title">Task Title</label>
+            <input type="text" id="title" required>
+        </div>
+
+        <div>
+            <label for="assignee">Assignee (Rank and Name)</label>
+            <input type="text" id="assignee" placeholder="e.g. Sgt. John Doe" required>
+        </div>
+
+        <div class="full-width">
+            <label for="description">Description</label>
+            <textarea id="description" rows="3" required></textarea>
+        </div>
+
+        <div>
+            <label for="priority">Priority</label>
+            <select id="priority">
+                <option value="Low">Low</option>
+                <option value="Medium">Medium</option>
+                <option value="High">High</option>
+            </select>
+        </div>
+
+        <div>
+            <label for="status">Status</label>
+            <select id="status">
+                <option value="Pending">Pending</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Completed">Completed</option>
+            </select>
+        </div>
+
+        <div class="full-width">
+            <button type="submit" id="submitBtn">Add Task</button>
+            <button type="button" id="cancelBtn" style="display:none; background-color:#7f8c8d;">Cancel Edit</button>
+        </div>
+    </form>
+
+    <table id="taskTable">
+        <thead>
+            <tr>
+                <th>Title</th>
+                <th>Assignee</th>
+                <th>Priority</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody id="taskList">
+            <!-- Tasks will be rendered here -->
+        </tbody>
+    </table>
+</div>
+
+<script>
+    const form = document.getElementById('taskForm');
+    const titleInput = document.getElementById('title');
+    const assigneeInput = document.getElementById('assignee');
+    const descriptionInput = document.getElementById('description');
+    const priorityInput = document.getElementById('priority');
+    const statusInput = document.getElementById('status');
+    const taskIdInput = document.getElementById('taskId');
+    const taskList = document.getElementById('taskList');
+    const submitBtn = document.getElementById('submitBtn');
+    const cancelBtn = document.getElementById('cancelBtn');
+
+    let tasks = JSON.parse(localStorage.getItem('militaryTasks')) || [];
+
+    function saveTasks() {
+        localStorage.setItem('militaryTasks', JSON.stringify(tasks));
+    }
+
+    function renderTasks() {
+        taskList.innerHTML = '';
+        tasks.forEach(task => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${task.title}</td>
+                <td>${task.assignee}</td>
+                <td class="priority-${task.priority}">${task.priority}</td>
+                <td>${task.status}</td>
+                <td class="action-btns">
+                    <button class="btn-edit" onclick="editTask('${task.id}')">Edit</button>
+                    <button class="btn-delete" onclick="deleteTask('${task.id}')">Delete</button>
+                </td>
+            `;
+            taskList.appendChild(tr);
+        });
+    }
+
+    function generateId() {
+        return '_' + Math.random().toString(36).substr(2, 9);
+    }
+
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const id = taskIdInput.value;
+        const title = titleInput.value;
+        const assignee = assigneeInput.value;
+        const description = descriptionInput.value;
+        const priority = priorityInput.value;
+        const status = statusInput.value;
+
+        if (id) {
+            // Edit
+            const taskIndex = tasks.findIndex(t => t.id === id);
+            if (taskIndex !== -1) {
+                tasks[taskIndex] = { id, title, assignee, description, priority, status };
+            }
+        } else {
+            // Add
+            const newTask = {
+                id: generateId(),
+                title,
+                assignee,
+                description,
+                priority,
+                status
+            };
+            tasks.push(newTask);
+        }
+
+        saveTasks();
+        renderTasks();
+        form.reset();
+        taskIdInput.value = '';
+        submitBtn.textContent = 'Add Task';
+        cancelBtn.style.display = 'none';
+    });
+
+    window.editTask = function(id) {
+        const task = tasks.find(t => t.id === id);
+        if (task) {
+            taskIdInput.value = task.id;
+            titleInput.value = task.title;
+            assigneeInput.value = task.assignee;
+            descriptionInput.value = task.description;
+            priorityInput.value = task.priority;
+            statusInput.value = task.status;
+
+            submitBtn.textContent = 'Update Task';
+            cancelBtn.style.display = 'inline-block';
+        }
+    };
+
+    window.deleteTask = function(id) {
+        tasks = tasks.filter(t => t.id !== id);
+        saveTasks();
+        renderTasks();
+    };
+
+    cancelBtn.addEventListener('click', () => {
+        form.reset();
+        taskIdInput.value = '';
+        submitBtn.textContent = 'Add Task';
+        cancelBtn.style.display = 'none';
+    });
+
+    // Initial render
+    renderTasks();
+</script>
+
+</body>
+</html>
